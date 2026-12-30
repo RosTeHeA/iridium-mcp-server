@@ -12,6 +12,8 @@ import { registerProfileTools } from "./tools/profile.js";
 import { registerRecoveryTools } from "./tools/recovery.js";
 import { registerScheduleTools } from "./tools/schedule.js";
 
+const { version: packageVersion } = require("../package.json") as { version: string };
+
 const syncId = process.env.IRIDIUM_SYNC_ID;
 const syncKey = process.env.IRIDIUM_SYNC_KEY;
 
@@ -25,7 +27,7 @@ const apiClient = new ApiClient(syncId, syncKey);
 
 const server = new McpServer({
     name: "iridium",
-    version: "1.0.0",
+    version: packageVersion,
 });
 
 // Register all tools

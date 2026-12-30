@@ -2,45 +2,51 @@
 
 An MCP (Model Context Protocol) server that connects AI agents like Claude and ChatGPT to your Iridium fitness data. Query your workouts, nutrition, body measurements, and training volume — and log food entries directly into your Iridium diary while chatting — from Claude Code, Claude Desktop, ChatGPT, or any MCP-compatible client.
 
+> **Most people do not need this package.** Claude, ChatGPT, and other AI apps that support remote connectors can connect directly to `https://datasync.iridium.fit/mcp`: add that address as a custom connector, then approve it in the Iridium app. There is nothing to install, no key to copy, and you choose what each app can do. Use this local server only with an AI app that cannot use a remote connector.
+
 ## Prerequisites
 
 - **Node.js 18+**
-- **Iridium app** with AI Data Sync enabled (Settings > AI Data Sync)
+- **Iridium app** with External Data Sync enabled (Settings > Data > External Data Sync)
 
 ## Setup
 
-### 1. Enable AI Data Sync in Iridium
+### 1. Enable External Data Sync in Iridium
 
 1. Open the Iridium app on your iPhone
-2. Go to **Settings > AI Data Sync**
-3. Toggle **Enable AI Data Sync** on
-4. Copy your **Sync ID** and **Sync Key**
+2. Go to **Settings > Data > External Data Sync**
+3. Tap **Enable External Data Sync** and let the first sync finish
+4. Open **Local MCP Server** under **Advanced** and tap **Copy to Clipboard**
+
+The copied configuration already contains your Sync ID, Sync Key, and time zone. Treat it like a password.
 
 ### 2. Install the MCP Server
 
-```bash
-npm install -g iridium-mcp-server
-```
-
-Or clone and build from source:
+There is nothing to install: the copied configuration runs the newest version with `npx`. To build from source instead:
 
 ```bash
-git clone https://github.com/iridium-fitness/iridium-mcp-server.git
+git clone https://github.com/RosTeHeA/iridium-mcp-server.git
 cd iridium-mcp-server
 npm install
 npm run build
 ```
 
-### 3. Configure Claude Code
+### 3. Configure your AI app
 
-Add the following to your Claude Code MCP settings (`~/.claude/claude_desktop_config.json`):
+Paste the copied configuration into your AI app's MCP settings:
+
+- **Claude Desktop:** Settings > Developer > Edit Config (`claude_desktop_config.json`)
+- **Claude Code:** `~/.claude.json`, or `.mcp.json` in a project (do not commit that file: it contains your key)
+- **Other apps:** see the app's MCP documentation
+
+It looks like this:
 
 ```json
 {
   "mcpServers": {
     "iridium": {
       "command": "npx",
-      "args": ["iridium-mcp-server"],
+      "args": ["-y", "iridium-mcp-server@latest"],
       "env": {
         "IRIDIUM_SYNC_ID": "your-sync-id-here",
         "IRIDIUM_SYNC_KEY": "your-sync-key-here"
@@ -57,14 +63,14 @@ The user's timezone is used in two places:
 - **Read tools** like `get_nutrition_log` use it to pick day boundaries — otherwise food logged late at night can spill into the next day's results.
 - **Write tools** like `log_food_entry` use it to anchor relative dates: `"yesterday"`, `"today T14:00"`, or `"2026-04-29"` are interpreted in the user's local timezone, not UTC. Without this, an MDT user logging `"yesterday"` would land their food two days earlier in the iOS app (because UTC midnight is the previous evening locally).
 
-By default the server auto-detects the timezone of the machine it runs on. **The Iridium iOS app does not push the user's timezone to the server.** If the MCP server runs somewhere other than the user's own machine — a cloud-hosted agent, a VM, a server with a different system TZ — set `IRIDIUM_USER_TZ` to the user's IANA timezone:
+By default the server auto-detects the timezone of the machine it runs on. The configuration you copy from the app sets `IRIDIUM_USER_TZ` to your phone's time zone. **It does not update itself:** after you move to another time zone, copy the configuration again. (The hosted connector follows your phone automatically.) If the MCP server runs somewhere other than the user's own machine — a cloud-hosted agent, a VM, a server with a different system TZ — set `IRIDIUM_USER_TZ` to the user's IANA timezone:
 
 ```json
 {
   "mcpServers": {
     "iridium": {
       "command": "npx",
-      "args": ["iridium-mcp-server"],
+      "args": ["-y", "iridium-mcp-server@latest"],
       "env": {
         "IRIDIUM_SYNC_ID": "your-sync-id-here",
         "IRIDIUM_SYNC_KEY": "your-sync-key-here",
@@ -215,15 +221,15 @@ The chatbot fills in macros from its own knowledge (or from your `list_my_foods`
 
 ### "Missing IRIDIUM_SYNC_ID or IRIDIUM_SYNC_KEY"
 
-Make sure both environment variables are set in your MCP server configuration. You can find these values in the Iridium app under Settings > AI Data Sync.
+Make sure both environment variables are set in your MCP server configuration. You can find these values in the Iridium app under Settings > Data > External Data Sync > Local MCP Server.
 
 ### "API request failed (401)"
 
-Your Sync Key may have been regenerated. Open Iridium, go to Settings > AI Data Sync, and copy the current Sync Key. Update your MCP configuration with the new key.
+Your Sync Key may have been regenerated. Open Iridium, go to Settings > Data > External Data Sync > Local MCP Server, and copy the configuration again. Paste it over the old one.
 
 ### "API request failed (404)"
 
-The data endpoint may not be available yet. Make sure you have synced your data at least once by opening Iridium and tapping Sync Now in Settings > AI Data Sync.
+The data endpoint may not be available yet. Make sure you have synced your data at least once by opening Iridium and tapping Sync Now in Settings > External Data Sync.
 
 ### Stale data warnings
 

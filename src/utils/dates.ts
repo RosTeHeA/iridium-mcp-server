@@ -65,7 +65,7 @@ export function yesterdayLocalDateString(tz: string): string {
 export function normalizeDateParam(value: string | undefined, tz: string): string | undefined {
     if (!value) return undefined;
     const lower = value.trim().toLowerCase();
-    if (lower === "today") return localDateString(new Date(), tz);
+    if (lower === "today") return localDateString(new Date(Date.now()), tz);
     if (lower === "yesterday") return yesterdayLocalDateString(tz);
     return value;
 }
@@ -148,7 +148,7 @@ export function normalizeLogDate(value: string | undefined, tz: string): string 
         const keyword = relMatch[1]!.toLowerCase() as "today" | "yesterday";
         const dateStr = keyword === "yesterday"
             ? yesterdayLocalDateString(tz)
-            : localDateString(new Date(), tz);
+            : localDateString(new Date(Date.now()), tz);
         const hh = relMatch[2];
         if (hh) {
             return wallTimeAsLocalISO(
